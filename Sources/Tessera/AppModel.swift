@@ -2,7 +2,10 @@ import AppKit
 import Combine
 import ServiceManagement
 import SwiftUI
+import os
 @_exported import TesseraCore
+
+let log = Logger(subsystem: "com.nathancoleman.tessera", category: "app")
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -58,6 +61,7 @@ final class AppModel: ObservableObject {
     // MARK: Actions
 
     func showOverlay() {
+        log.notice("showOverlay trusted=\(Accessibility.isTrusted, privacy: .public)")
         guard ensureTrusted() else { return }
         overlay.toggle(model: self)
     }

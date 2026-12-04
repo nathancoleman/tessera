@@ -53,6 +53,9 @@ struct GridSelectorView: View {
                         .allowsHitTesting(false)
                 }
             }
+            // The cells are positioned with offsets, which don't size the stack; without this
+            // frame only the first cell would take hover and drags.
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
             .contentShape(Rectangle())
             .onContinuousHover { phase in
                 guard isEnabled else { return }

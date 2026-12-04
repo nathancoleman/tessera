@@ -82,23 +82,24 @@ struct WindowTarget {
 
         // Size, move, then size again: a window can't grow past the screen edge from its old
         // position, and some apps clamp size against the display they are on.
-        setSize(target.size)
-        setPosition(target.origin)
-        setSize(target.size)
+        let a = setSize(target.size)
+        let b = setPosition(target.origin)
+        let c = setSize(target.size)
+        log.notice("setFrame \(String(describing: target), privacy: .public) results=\(a.rawValue),\(b.rawValue),\(c.rawValue) now=\(String(describing: frame), privacy: .public)")
     }
 
-    private func setPosition(_ point: CGPoint) {
+    @discardableResult
+    private func setPosition(_ point: CGPoint) -> AXError {
         var point = point
-        if let value = AXValueCreate(.cgPoint, &point) {
-            AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, value)
-        }
+        guard let value = AXValueCreate(.cgPoint, &point) else { return .failure }
+        return AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, value)
     }
 
-    private func setSize(_ size: CGSize) {
+    @discardableResult
+    private func setSize(_ size: CGSize) -> AXError {
         var size = size
-        if let value = AXValueCreate(.cgSize, &size) {
-            AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, value)
-        }
+        guard let value = AXValueCreate(.cgSize, &size) else { return .failure }
+        return AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, value)
     }
 }
 

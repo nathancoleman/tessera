@@ -36,6 +36,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         self.model = model
         let target = WindowTarget.focused()
         let screen = target?.screen ?? NSScreen.underMouse ?? NSScreen.main
+        log.notice("overlay target=\(target?.app.bundleIdentifier ?? "none", privacy: .public) frame=\(String(describing: target?.frame), privacy: .public)")
         guard let screen else { return }
 
         let state = OverlayState(grid: model.settings.overlayGrid)
@@ -85,6 +86,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
         )
         panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
+        log.notice("overlay shown frame=\(String(describing: panel.frame), privacy: .public) key=\(panel.isKeyWindow, privacy: .public)")
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.12
             panel.animator().alphaValue = 1
@@ -97,6 +99,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
     }
 
     func close() {
+        if panel != nil { log.notice("overlay close") }
         if let clickMonitor {
             NSEvent.removeMonitor(clickMonitor)
             self.clickMonitor = nil
@@ -126,6 +129,7 @@ final class OverlayController: NSObject, NSWindowDelegate {
     }
 
     private func commit(_ selection: GridSelection) {
+        log.notice("overlay commit \(String(describing: selection), privacy: .public)")
         guard let state, let target = state.target, let model else {
             NSSound.beep()
             return
