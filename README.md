@@ -4,13 +4,15 @@ A grid window manager for modern Macs. Press a hot key, drag across a grid, and 
 focused window snaps to that part of the screen. Or skip the grid and use your own
 keyboard shortcuts for the placements you use every day.
 
-- **Grid overlay** — ⌃⌥Space opens a translucent panel over the focused window's display.
+- **Grid overlay** — ⌘↓ opens a translucent panel over the focused window's display.
   Drag across cells to place the window; a live preview shows where it will land.
   Change the grid size (1–16 × 1–16) right from the panel.
 - **Shortcuts** — save as many placements as you like, each on its own grid, each with an
   optional global hot key. They show in the overlay and the menu bar too.
 - **Window gaps** — optional spacing between windows and around the screen edges.
-- **Multiple displays** — windows are placed on the display they're on.
+- **Multiple displays** — windows are placed on the display they're on; repeat a shortcut to
+  move the window to the next display.
+- **Divvy import** — brings over your Divvy shortcuts and grid hot key.
 - **Menu bar app** — no Dock icon; opens at login if you want it to.
 
 Requires macOS 14 or later on Apple silicon.
@@ -25,17 +27,20 @@ apps' windows.
 
 ## Default shortcuts
 
-| Placement        | Hot key |
-| ---------------- | ------- |
-| Show grid        | ⌃⌥Space |
-| Maximize         | ⌃⌥↩     |
-| Left / right half| ⌃⌥← / ⌃⌥→ |
-| Top / bottom half| ⌃⌥↑ / ⌃⌥↓ |
-| Center           | ⌃⌥C     |
-| Left / center / right third | ⌃⌥D / ⌃⌥F / ⌃⌥G |
-| Left / right two thirds | ⌃⌥E / ⌃⌥T |
+On first launch Tessera imports your shortcuts and grid hot key from Divvy if it finds
+them (also available later under **Settings → Shortcuts → More → Import from Divvy**).
+Otherwise it starts with these, on a 6×6 grid:
 
-Edit, reorder or add your own in **Settings → Shortcuts**.
+| Placement   | Hot key |
+| ----------- | ------- |
+| Show grid   | ⌘↓      |
+| Full Screen | ⌘↑      |
+| Left        | ⌘←      |
+| Right       | ⌘→      |
+| Center      | ⌘1      |
+
+Press a shortcut again when the window is already in place to send it to the next
+display. Edit, reorder or add shortcuts in **Settings → Shortcuts**.
 
 ## Build
 

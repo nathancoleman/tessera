@@ -34,12 +34,16 @@ final class AppModel: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: Self.defaultsKey),
            let saved = try? JSONDecoder().decode(AppSettings.self, from: data) {
             settings = saved
+        } else if let divvy = DivvyImport.fromPreferences() {
+            // First launch with Divvy set up: start from its shortcuts.
+            settings = AppSettings(importing: divvy)
         } else {
             settings = AppSettings()
         }
     }
 
     func start() {
+        save()
         registerHotKeys()
         if !isTrusted {
             Accessibility.requestAccess()
@@ -59,18 +63,35 @@ final class AppModel: ObservableObject {
             NSSound.beep()
             return
         }
-        place(window, selection: shortcut.selection, grid: shortcut.grid)
+        var screen = window.screen
+        // Pressing a shortcut again with the window already in place sends it to the next display.
+        if settings.cyclesDisplays, NSScreen.screens.count > 1,
+           let current = screen, let frame = window.frame,
+           frame.isClose(to: targetFrame(shortcut.selection, grid: shortcut.grid, on: current)) {
+            screen = current.next
+        }
+        place(window, selection: shortcut.selection, grid: shortcut.grid, on: screen)
+    }
+
+    /// Replaces the shortcuts and grid hot key with the ones saved in Divvy.
+    @discardableResult
+    func importFromDivvy() -> Bool {
+        guard let divvy = DivvyImport.fromPreferences(), !divvy.shortcuts.isEmpty else { return false }
+        var updated = settings
+        updated.shortcuts = divvy.shortcuts
+        if let key = divvy.overlayHotKey { updated.overlayHotKey = key }
+        if let cycling = divvy.cyclesDisplays { updated.cyclesDisplays = cycling }
+        settings = updated
+        return true
+    }
+
+    private func targetFrame(_ selection: GridSelection, grid: GridSize, on screen: NSScreen) -> CGRect {
+        GridGeometry.frame(for: selection, in: grid, bounds: screen.axVisibleFrame, gap: settings.gap)
     }
 
     func place(_ window: WindowTarget, selection: GridSelection, grid: GridSize, on screen: NSScreen? = nil) {
         guard let screen = screen ?? window.screen else { return }
-        let frame = GridGeometry.frame(
-            for: selection,
-            in: grid,
-            bounds: screen.axVisibleFrame,
-            gap: settings.gap
-        )
-        window.setFrame(frame)
+        window.setFrame(targetFrame(selection, grid: grid, on: screen))
     }
 
     func showSettings() {

@@ -96,6 +96,7 @@ private struct GeneralPane: View {
                     LabeledContent("Rows", value: "\(model.settings.overlayGrid.rows)")
                 }
                 Toggle("Preview placement on screen", isOn: $model.settings.showsPreview)
+                Toggle("Repeat a shortcut to move the window to the next display", isOn: $model.settings.cyclesDisplays)
             }
 
             Section {
@@ -134,6 +135,8 @@ private struct ShortcutsPane: View {
     @EnvironmentObject private var model: AppModel
     @State private var selectedID: Shortcut.ID?
     @State private var confirmReset = false
+    @State private var confirmImport = false
+    @State private var importFailed = false
 
     var body: some View {
         HSplitView {
@@ -163,8 +166,13 @@ private struct ShortcutsPane: View {
                         .disabled(selectedID == nil)
                         .help("Remove shortcut")
                     Spacer()
-                    Button("Restore Defaults…") { confirmReset = true }
-                        .controlSize(.small)
+                    Menu("More") {
+                        Button("Import from Divvy…") { confirmImport = true }
+                        Button("Restore Defaults…") { confirmReset = true }
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .controlSize(.small)
                 }
                 .buttonStyle(.borderless)
                 .padding(6)
@@ -193,6 +201,22 @@ private struct ShortcutsPane: View {
             }
         } message: {
             Text("Your own shortcuts will be replaced.")
+        }
+        .confirmationDialog("Import shortcuts from Divvy?", isPresented: $confirmImport) {
+            Button("Import", role: .destructive) {
+                if model.importFromDivvy() {
+                    selectedID = model.settings.shortcuts.first?.id
+                } else {
+                    importFailed = true
+                }
+            }
+        } message: {
+            Text("Your shortcuts and grid hot key will be replaced with Divvy's.")
+        }
+        .alert("No Divvy shortcuts found", isPresented: $importFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Divvy hasn't saved any shortcuts for this user.")
         }
     }
 

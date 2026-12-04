@@ -62,3 +62,62 @@ final class GridTests: XCTestCase {
         XCTAssertEqual(partial.shortcuts.count, AppSettings.defaultShortcuts.count)
     }
 }
+
+final class DivvyImportTests: XCTestCase {
+    /// Builds a keyed archive shaped like Divvy's, with its "Shortcut" class name.
+    private func archive(_ items: [[String: Any]]) throws -> Data {
+        let archiver = NSKeyedArchiver(requiringSecureCoding: false)
+        archiver.setClassName("Shortcut", for: FakeShortcut.self)
+        archiver.encode(items.map(FakeShortcut.init), forKey: NSKeyedArchiveRootObjectKey)
+        archiver.finishEncoding()
+        return archiver.encodedData
+    }
+
+    func testParsesShortcutsAndGlobalHotKey() throws {
+        let data = try archive([
+            ["nameKey": "Left", "sizeColumns": 6, "sizeRows": 6, "selectionStartColumn": 0, "selectionEndColumn": 2,
+             "selectionStartRow": 0, "selectionEndRow": 5, "keyComboCode": 123, "keyComboFlags": 9437184, "enabled": true],
+            ["nameKey": "Center", "sizeColumns": 6, "sizeRows": 6, "selectionStartColumn": 1, "selectionEndColumn": 4,
+             "selectionStartRow": 1, "selectionEndRow": 4, "keyComboCode": 18, "keyComboFlags": 1048576, "enabled": true],
+            ["nameKey": "Off", "sizeColumns": 2, "sizeRows": 2, "selectionStartColumn": 0, "selectionEndColumn": 0,
+             "selectionStartRow": 0, "selectionEndRow": 0, "keyComboCode": 0, "keyComboFlags": 0, "enabled": false],
+        ])
+        let result = try XCTUnwrap(DivvyImport.parse(
+            shortcutsData: data,
+            globalHotkey: ["keyCode": 125, "modifiers": 8388864],
+            useGlobalHotkey: true,
+            monitorCycling: true
+        ))
+
+        XCTAssertEqual(result.overlayHotKey, HotKey(keyCode: 125, modifiers: HotKey.command))
+        XCTAssertEqual(result.cyclesDisplays, true)
+        XCTAssertEqual(result.shortcuts.map(\.name), ["Left", "Center"])
+        XCTAssertEqual(result.shortcuts[0].hotKey, HotKey(keyCode: 123, modifiers: HotKey.command))
+        XCTAssertEqual(result.shortcuts[0].selection, GridSelection(minColumn: 0, minRow: 0, maxColumn: 2, maxRow: 5))
+        XCTAssertEqual(result.shortcuts[1].grid, GridSize(columns: 6, rows: 6))
+    }
+
+    func testDefaultsMatchDivvyStyleSet() {
+        let names = AppSettings.defaultShortcuts.map(\.name)
+        XCTAssertEqual(names, ["Full Screen", "Left", "Right", "Center"])
+        XCTAssertEqual(AppSettings.defaultOverlayHotKey, HotKey(keyCode: 125, modifiers: HotKey.command))
+    }
+}
+
+@objc(FakeShortcut)
+private final class FakeShortcut: NSObject, NSCoding {
+    let values: [String: Any]
+    init(_ values: [String: Any]) { self.values = values }
+    required init?(coder: NSCoder) { values = [:] }
+
+    func encode(with coder: NSCoder) {
+        for (key, value) in values {
+            switch value {
+            case let s as String: coder.encode(s, forKey: key)
+            case let b as Bool: coder.encode(b, forKey: key)
+            case let i as Int: coder.encode(Int64(i), forKey: key)
+            default: break
+            }
+        }
+    }
+}

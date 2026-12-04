@@ -140,6 +140,13 @@ extension NSScreen {
         return NSScreen.main
     }
 
+    /// The next display, left to right, wrapping around.
+    var next: NSScreen {
+        let ordered = NSScreen.screens.sorted { ($0.frame.minX, $0.frame.minY) < ($1.frame.minX, $1.frame.minY) }
+        guard let index = ordered.firstIndex(of: self), ordered.count > 1 else { return self }
+        return ordered[(index + 1) % ordered.count]
+    }
+
     /// The display under the mouse pointer.
     static var underMouse: NSScreen? {
         let mouse = NSEvent.mouseLocation
@@ -147,6 +154,12 @@ extension NSScreen {
     }
 }
 
-private extension CGRect {
-    var area: CGFloat { isNull ? 0 : width * height }
+extension CGRect {
+    fileprivate var area: CGFloat { isNull ? 0 : width * height }
+
+    /// Equal within a few points; apps round or clamp sizes they're given.
+    func isClose(to other: CGRect, tolerance: CGFloat = 4) -> Bool {
+        abs(minX - other.minX) <= tolerance && abs(minY - other.minY) <= tolerance
+            && abs(width - other.width) <= tolerance && abs(height - other.height) <= tolerance
+    }
 }
