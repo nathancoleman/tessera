@@ -45,6 +45,10 @@ final class AppModel: ObservableObject {
     func start() {
         save()
         registerHotKeys()
+        // `open -a Tessera --args --launch-at-login` turns on launch at login from a script.
+        if CommandLine.arguments.contains("--launch-at-login") {
+            setLaunchAtLogin(true)
+        }
         if !isTrusted {
             Accessibility.requestAccess()
             watchTrust()

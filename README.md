@@ -42,6 +42,12 @@ Otherwise it starts with these, on a 6×6 grid:
 Press a shortcut again when the window is already in place to send it to the next
 display. Edit, reorder or add shortcuts in **Settings → Shortcuts**.
 
+To turn on launch at login from a script:
+
+```sh
+open -a Tessera --args --launch-at-login
+```
+
 ## Build
 
 ```sh
