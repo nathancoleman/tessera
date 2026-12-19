@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import TesseraCore
 
 enum Accessibility {
     static var isTrusted: Bool { AXIsProcessTrusted() }
@@ -31,15 +32,42 @@ struct WindowTarget {
         else { return nil }
 
         let axApp = AXUIElementCreateApplication(app.processIdentifier)
-        guard let window: AXUIElement = axApp.value(kAXFocusedWindowAttribute)
-            ?? axApp.value(kAXMainWindowAttribute)
-        else { return nil }
-
-        // Skip sheets, popovers and other things that are not resizable windows.
-        if let role: String = window.value(kAXRoleAttribute), role != kAXWindowRole as String {
-            return nil
+        func resolve() -> WindowTarget? {
+            let window: AXUIElement? = WindowLookup.resolve(
+                focused: { axApp.value(kAXFocusedWindowAttribute) },
+                main: { axApp.value(kAXMainWindowAttribute) },
+                containingFocus: {
+                    let focus: AXUIElement? = axApp.value(kAXFocusedUIElementAttribute)
+                    return focus?.value(kAXWindowAttribute)
+                },
+                windows: { axApp.value(kAXWindowsAttribute) ?? [] },
+                usable: { element in
+                    let role: String? = element.value(kAXRoleAttribute)
+                    let minimized: Bool? = element.value(kAXMinimizedAttribute)
+                    return role == kAXWindowRole as String && minimized != true
+                },
+                visible: { element in
+                    let target = WindowTarget(element: element, app: app)
+                    guard let frame = target.frame, !frame.isEmpty,
+                          NSScreen.screens.contains(where: { $0.axFrame.intersects(frame) })
+                    else { return false }
+                    var resizable = DarwinBoolean(false)
+                    return AXUIElementIsAttributeSettable(element, kAXSizeAttribute as CFString,
+                                                          &resizable) == .success && resizable.boolValue
+                }
+            )
+            return window.map { WindowTarget(element: $0, app: app) }
         }
-        return WindowTarget(element: window, app: app)
+        if let target = resolve() { return target }
+
+        // Chromium apps may defer exposing their accessibility tree until requested.
+        let id = app.bundleIdentifier ?? ""
+        if ["com.openai.codex", "com.openai.chat", "com.anthropic.claudefordesktop"].contains(id) {
+            AXUIElementSetAttributeValue(axApp, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+            if let target = resolve() { return target }
+        }
+        log.notice("No accessible window for \(id, privacy: .public)")
+        return nil
     }
 
     var title: String? {
